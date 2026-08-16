@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EAEDE8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kundalik">
+<meta name="description" content="Kunlik va haftalik rejalar, eslatma, statistika va kun hikmati.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Kundalik — rejalar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EAEDE8;
+    --surface:#FFFFFF;
+    --ink:#1C2621;
+    --ink-soft:#5C6B63;
+    --line:#D3D9D1;
+    --indigo:#2F4B7C;
+    --saffron:#E0A32E;
+    --rose:#B4485C;
+    --r:14px;
+    --display:"Bricolage Grotesque",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);color:var(--ink);font-family:var(--body);
+    font-size:16px;line-height:1.45;
+    padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px}
+
+  /* ---------- header ---------- */
+  header{padding:22px 0 10px}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  h1{font-family:var(--display);font-weight:800;font-size:30px;line-height:1.05;margin:4px 0 0;letter-spacing:-.02em}
+  h1 span{color:var(--indigo)}
+
+  /* ---------- signature: week arc (navigatsiya = statistika) ---------- */
+  .arc{display:flex;gap:6px;align-items:flex-end;margin:18px 0 6px;height:78px}
+  .day{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;
+    background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;height:100%;justify-content:flex-end;
+  }
+  .bar{
+    width:100%;border-radius:6px 6px 3px 3px;background:var(--line);
+    position:relative;overflow:hidden;flex:1;min-height:8px;
+    transition:box-shadow .18s ease;
+  }
+  .bar i{
+    position:absolute;left:0;right:0;bottom:0;display:block;background:var(--indigo);
+    transition:height .35s cubic-bezier(.2,.7,.2,1);
+  }
+  .bar b{
+    position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--saffron);display:none;
+  }
+  .day.today .bar b{display:block}
+  .day.sel .bar{box-shadow:0 0 0 2px var(--ink)}
+  .day.sel .bar i{background:var(--ink)}
+  .dlabel{font-family:var(--mono);font-size:10px;color:var(--ink-soft);letter-spacing:.06em}
+  .dnum{font-family:var(--display);font-weight:700;font-size:13px}
+  .day.sel .dlabel,.day.sel .dnum{color:var(--ink)}
+
+  .weeknav{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .weeknav button{
+    background:none;border:0;font-family:var(--mono);font-size:12px;color:var(--ink-soft);
+    padding:6px 8px;cursor:pointer;border-radius:8px;
+  }
+  .weeknav button:active{background:var(--line)}
+  .weeknav .range{font-family:var(--mono);font-size:11px;color:var(--ink-soft);letter-spacing:.06em}
+
+  /* ---------- kun hikmati (rasmli) ---------- */
+  .quote{
+    position:relative;border-radius:var(--r);margin-bottom:14px;overflow:hidden;
+    background:var(--qbg,#2F4B7C);color:#fff;min-height:170px;
+    display:flex;flex-direction:column;justify-content:flex-end;
+    padding:16px;isolation:isolate;
+  }
+  .quote svg{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+  .quote::after{
+    content:"";position:absolute;inset:0;z-index:-1;
+    background:linear-gradient(to top,rgba(10,14,20,.78) 0%,rgba(10,14,20,.45) 42%,rgba(10,14,20,0) 78%);
+  }
+  .qtag{
+    position:absolute;top:12px;left:16px;font-family:var(--mono);font-size:9px;
+    letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.7);z-index:1
+  }
+  .quote p{
+    margin:0;font-family:var(--display);font-weight:700;font-size:19px;line-height:1.25;
+    letter-spacing:-.01em;text-wrap:balance
+  }
+  .quote cite{
+    display:block;margin-top:10px;font-style:normal;font-family:var(--mono);font-size:11px;
+    color:rgba(255,255,255,.72);letter-spacing:.06em
+  }
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+  .stat{background:var(--surface);border-radius:12px;padding:10px 12px}
+  .stat .v{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em}
+  .stat .k{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-soft);margin-top:2px}
+
+  /* ---------- view toggle ---------- */
+  .tabs{display:flex;gap:4px;background:var(--line);padding:3px;border-radius:10px;margin-bottom:14px}
+  .tabs button{
+    flex:1;border:0;background:none;padding:8px;border-radius:8px;font:inherit;font-size:13px;
+    font-weight:600;color:var(--ink-soft);cursor:pointer
+  }
+  .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink)}
+
+  /* ---------- tasks ---------- */
+  .daygroup{margin-bottom:18px}
+  .daygroup > h2{
+    font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-soft);margin:0 0 8px;display:flex;justify-content:space-between
+  }
+  ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  li{
+    background:var(--surface);border-radius:var(--r);padding:12px 12px 12px 10px;
+    display:flex;gap:10px;align-items:flex-start;position:relative;overflow:hidden;
+  }
+  li::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pc,var(--line))}
+  li[data-pr="1"]{--pc:var(--rose)}
+  li[data-pr="2"]{--pc:var(--saffron)}
+  li[data-pr="3"]{--pc:var(--line)}
+  .check{
+    width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:2px solid var(--line);
+    background:none;cursor:pointer;margin-top:1px;display:grid;place-items:center;padding:0;
+  }
+  .check svg{width:12px;height:12px;opacity:0;transition:opacity .15s}
+  li.done .check{background:var(--indigo);border-color:var(--indigo)}
+  li.done .check svg{opacity:1}
+  li.done .txt{text-decoration:line-through;color:var(--ink-soft)}
+  .body{flex:1;min-width:0}
+  .txt{font-size:15px;font-weight:500;word-break:break-word}
+  .meta{display:flex;gap:6px;align-items:center;margin-top:5px;flex-wrap:wrap}
+  .tag{font-family:var(--mono);font-size:10px;letter-spacing:.05em;padding:2px 7px;border-radius:999px;background:var(--paper);color:var(--ink-soft)}
+  .tag.time{color:var(--indigo);font-weight:600}
+  .del{background:none;border:0;color:var(--line);font-size:20px;line-height:1;padding:2px 4px;cursor:pointer}
+  .del:active{color:var(--rose)}
+  .empty{text-align:center;color:var(--ink-soft);font-size:14px;padding:26px 10px;background:var(--surface);border-radius:var(--r);border:1px dashed var(--line)}
+
+  /* ---------- add bar ---------- */
+  .addbar{
+    position:fixed;left:0;right:0;bottom:0;background:var(--paper);
+    border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    z-index:5;
+  }
+  .addbar .inner{max-width:520px;margin:0 auto;display:flex;gap:8px}
+  .addbar input[type=text]{
+    flex:1;border:1px solid var(--line);background:var(--surface);border-radius:12px;
+    padding:12px 14px;font:inherit;font-size:15px;color:var(--ink);min-width:0
+  }
+  .addbar input:focus{outline:2px solid var(--indigo);outline-offset:-1px}
+  .addbtn{
+    border:0;background:var(--ink);color:#fff;border-radius:12px;width:48px;flex:0 0 48px;
+    font-size:24px;line-height:1;cursor:pointer;font-family:var(--display)
+  }
+  .addbtn:active{background:var(--indigo)}
+  .opts{max-width:520px;margin:0 auto;display:flex;gap:6px;padding-top:8px;overflow-x:auto;scrollbar-width:none}
+  .opts::-webkit-scrollbar{display:none}
+  .opts select,.opts input[type=time]{
+    border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 10px;
+    font-family:var(--mono);font-size:11px;color:var(--ink-soft);flex:0 0 auto
+  }
+
+  .foot{text-align:center;font-family:var(--mono);font-size:10px;color:var(--ink-soft);padding:8px 0 4px;letter-spacing:.05em}
+  .foot button{background:none;border:0;font:inherit;color:var(--indigo);cursor:pointer;text-decoration:underline}
+  .warn{background:#FFF4D9;border-radius:10px;padding:8px 12px;font-size:12px;color:#7A5B12;margin-bottom:12px;display:none}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow" id="fullDate">—</div>
+    <h1>Rejalar <span>kundaligi</span></h1>
+  </header>
+
+  <div class="weeknav">
+    <button id="prevW">‹ oldingi hafta</button>
+    <span class="range" id="range"></span>
+    <button id="nextW">keyingi ›</button>
+  </div>
+
+  <div class="arc" id="arc"></div>
+
+  <div class="warn" id="warn"></div>
+
+  <figure class="quote" id="qCard">
+    <span class="qtag">Kun hikmati</span>
+    <p id="qText">—</p>
+    <cite id="qAuthor"></cite>
+  </figure>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="sToday">0%</div><div class="k">Bugun</div></div>
+    <div class="stat"><div class="v" id="sWeek">0%</div><div class="k">Bu hafta</div></div>
+    <div class="stat"><div class="v" id="sStreak">0</div><div class="k">Kun ketma-ket</div></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabDay" aria-selected="true">Kun</button>
+    <button role="tab" id="tabWeek" aria-selected="false">Hafta</button>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="foot">
+    Ma'lumot faqat shu telefonda saqlanadi ·
+    <button id="notifBtn">eslatmalarni yoqish</button>
+  </div>
+</div>
+
+<div class="addbar">
+  <div class="inner">
+    <input type="text" id="txt" placeholder="Yangi reja…" autocomplete="off">
+    <button class="addbtn" id="add" aria-label="Qo'shish">+</button>
+  </div>
+  <div class="opts">
+    <select id="cat">
+      <option value="Ish">Ish</option>
+      <option value="Shaxsiy">Shaxsiy</option>
+      <option value="Oila">Oila</option>
+      <option value="Sog'liq">Sog'liq</option>
+      <option value="Boshqa">Boshqa</option>
+    </select>
+    <select id="pr">
+      <option value="2">O'rta muhim</option>
+      <option value="1">Juda muhim</option>
+      <option value="3">Shoshilinch emas</option>
+    </select>
+    <input type="time" id="time" aria-label="Vaqt">
+  </div>
+</div>
+
+<script>
+/* ---------------- saqlash (localStorage, xatolikka chidamli) ---------------- */
+const KEY = "kundalik.v1";
+let memory = null;                       // localStorage bloklangan bo'lsa zaxira
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){
+    if(memory === null){ memory = []; showWarn("Bu muhitda xotira bloklangan — rejalar faqat shu seans davomida saqlanadi. Faylni telefonda ochsang, hammasi saqlanadi."); }
+    return memory;
+  }
+}
+function save(list){
+  try{ localStorage.setItem(KEY, JSON.stringify(list)); }
+  catch(e){ memory = list; }
+  if(NATIVE) syncNativeNotifications();
+}
+function showWarn(msg){ const w=document.getElementById("warn"); w.textContent=msg; w.style.display="block"; }
+
+let tasks = load();
+
+/* ---------------- sana yordamchilari ---------------- */
+const WD = ["Yak","Du","Se","Cho","Pay","Ju","Sha"];
+const MO = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avgust","sentabr","oktabr","noyabr","dekabr"];
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const todayISO = iso(new Date());
+function mondayOf(d){ const x=new Date(d); const wd=(x.getDay()+6)%7; x.setDate(x.getDate()-wd); x.setHours(0,0,0,0); return x; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+
+let selected = todayISO;
+let weekStart = mondayOf(new Date());
+let view = "day";
+
+/* ---------------- kun hikmati ---------------- */
+const QUOTES = [
+  ["Bugun qila oladigan ishni ertaga qoldirma.","Benjamin Franklin"],
+  ["Yo'lning uzunligi emas, birinchi qadam qiyin.","Xitoy maqoli"],
+  ["Vaqtni behuda sarflagan odam umrini sarflaydi.","Seneka"],
+  ["Reja — bu orzuning muddati belgilangan ko'rinishi.","Antoine de Saint-Exupéry"],
+  ["Muvaffaqiyat — kichik harakatlarning har kuni takrorlanishi.","Robert Collier"],
+  ["Bilim — amalga aylanmasa, yuk.","Abu Rayhon Beruniy"],
+  ["Ilm olish beshikdan qabrgacha.","Hadis"],
+  ["Sabr — achchiq, lekin mevasi shirin.","Jan-Jak Russo"],
+  ["Kim nima eksa, o'shani o'radi.","Xalq maqoli"],
+  ["Aql yoshda emas, boshda.","Alisher Navoiy"],
+  ["Boshlanish — ishning eng muhim qismi.","Platon"],
+  ["Har bir kun yangi hayot — uni qo'ldan berma.","Mark Avreliy"],
+  ["Mukammallik — qo'shadigan hech narsa qolmaganda emas, olib tashlaydigani qolmaganda.","Antoine de Saint-Exupéry"],
+  ["Tanballik shu qadar sekin yuradiki, qashshoqlik uni tez quvib yetadi.","Benjamin Franklin"],
+  ["Kelajakni bashorat qilishning eng yaxshi yo'li — uni yaratish.","Peter Drucker"],
+  ["Katta ishlar kuch bilan emas, qat'iyat bilan bitadi.","Samuel Johnson"],
+  ["Aqlli odam xatosidan, dono odam boshqaning xatosidan o'rganadi.","Xalq maqoli"],
+  ["Mehnat — baxtning otasi.","Xalq maqoli"],
+  ["Nima qilayotganingni bilsang, dam olish ham mehnatning bir qismi.","Aristotel"],
+  ["Yiqilsang ham oldinga yiqil.","Denzel Washington"],
+  ["Til bilgan — el biladi.","Alisher Navoiy"],
+  ["Bir ishni qil, lekin yaxshi qil.","Rim maqoli"],
+  ["Har bir daqiqa — qaytmas boylik.","Jim Rohn"],
+  ["Fikringni o'zgartir — dunyong o'zgaradi.","Norman Vincent Peale"],
+  ["Qiyinchilik — imkoniyatning ish kiyimidagi ko'rinishi.","Thomas Edison"],
+  ["Men muvaffaqiyatsizlikka uchramadim, ishlamaydigan yo'llarni topdim.","Thomas Edison"],
+  ["Odam o'zi ishonganidek bo'ladi.","Anton Chexov"],
+  ["Vaqtdan foydalan — u hech kimni kutmaydi.","Xalq maqoli"],
+  ["Odob — aqlning tarjimoni.","Abu Nasr Forobiy"],
+  ["Sekin yur, lekin to'xtama.","Konfutsiy"],
+  ["Kuchli odam — o'zini yenga olgan odam.","Hadis"],
+  ["Rejasiz maqsad — shunchaki tilak.","Antoine de Saint-Exupéry"],
+  ["Bugun og'riq — ertaga kuch.","Xalq maqoli"],
+  ["Yaxshi boshlangan ish — yarim bajarilgan ish.","Aristotel"],
+  ["Kichik qadamlar ham yo'lni qisqartiradi.","Lao Tszi"],
+  ["Ko'p o'ylab oz gapir, oz o'ylab ko'p qilma.","Xalq maqoli"],
+  ["Har kim o'z baxtining ustasi.","Appiy Klavdiy"],
+  ["Bilim — kuch.","Frensis Bekon"],
+  ["Tartib — vaqtni ikki barobar qiladi.","Xalq maqoli"],
+  ["Mag'lubiyatdan qo'rqqan odam g'alabani ham ko'rmaydi.","Muhammad Ali"]
+];
+function dayIndex(dstr){ return Math.floor(new Date(dstr+"T00:00:00").getTime()/86400000); }
+function quoteFor(dstr){
+  const i = dayIndex(dstr);
+  return QUOTES[((i % QUOTES.length)+QUOTES.length)%QUOTES.length];
+}
+
+/* --- kun hikmati rasmi: sanaga bog'langan girih/suzani naqshi (offline, tashqi rasm yo'q) --- */
+const PALETTES = [
+  ["#2F4B7C","#4C6EA5","#E0A32E"],   // indigo + saffron
+  ["#1F4B45","#2E7A6B","#E7C46A"],   // zumrad
+  ["#5A2340","#8C3D63","#E3A46B"],   // marjon
+  ["#243447","#3E5C76","#C9D6DF"],   // po'lat
+  ["#4A2E1E","#8A5A3B","#E9C46A"],   // g'isht
+  ["#2B2D6B","#5457A6","#F2A65A"],   // lojuvard
+  ["#12403A","#2F6F62","#D98E5F"],   // yashil-mis
+  ["#5B1E2B","#96394A","#E8B4A0"]    // anor
+];
+function rngFrom(seed){ let s = seed*2654435761 % 2147483647; return ()=> (s = s*16807 % 2147483647) / 2147483647; }
+
+function starPath(cx,cy,r,points,inner){
+  let d="";
+  for(let i=0;i<points*2;i++){
+    const rad = i%2 ? r*inner : r;
+    const a = (Math.PI/points)*i - Math.PI/2;
+    d += (i?"L":"M") + (cx+Math.cos(a)*rad).toFixed(1) + "," + (cy+Math.sin(a)*rad).toFixed(1);
+  }
+  return d+"Z";
+}
+
+function renderQuoteArt(dstr){
+  const i = dayIndex(dstr);
+  const pal = PALETTES[((i%PALETTES.length)+PALETTES.length)%PALETTES.length];
+  const rnd = rngFrom(i+7);
+  const card = document.getElementById("qCard");
+  card.style.setProperty("--qbg", pal[0]);
+
+  const W=400,H=200;
+  let g = "";
+  // fon nurlari
+  const rays = 10 + Math.floor(rnd()*6);
+  for(let k=0;k<rays;k++){
+    const a = (360/rays)*k + rnd()*8;
+    g += `<rect x="${W*0.72}" y="${H*0.5}" width="${260}" height="${6+rnd()*10}" fill="${pal[1]}" opacity="${.18+rnd()*.12}" transform="rotate(${a} ${W*0.72} ${H*0.5})"/>`;
+  }
+  // asosiy yulduz (girih)
+  const pts = [6,8,10,12][Math.floor(rnd()*4)];
+  const cx = W*0.72, cy = H*0.5;
+  for(let ring=3;ring>=1;ring--){
+    const r = 34*ring;
+    g += `<path d="${starPath(cx,cy,r,pts,.52+rnd()*.12)}" fill="none" stroke="${ring===1?pal[2]:pal[1]}" stroke-width="${ring===1?3:1.6}" opacity="${ring===1?1:.55}"/>`;
+  }
+  g += `<circle cx="${cx}" cy="${cy}" r="${8+rnd()*5}" fill="${pal[2]}"/>`;
+  // kichik nuqtalar
+  for(let k=0;k<14;k++){
+    g += `<circle cx="${(rnd()*W).toFixed(0)}" cy="${(rnd()*H).toFixed(0)}" r="${(rnd()*2+.6).toFixed(1)}" fill="${pal[2]}" opacity="${(.25+rnd()*.4).toFixed(2)}"/>`;
+  }
+
+  const old = card.querySelector("svg");
+  if(old) old.remove();
+  const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio","xMidYMid slice");
+  svg.setAttribute("aria-hidden","true");
+  svg.innerHTML = `<rect width="${W}" height="${H}" fill="${pal[0]}"/>${g}`;
+  card.prepend(svg);
+}
+
+/* ---------------- render ---------------- */
+function pctFor(dstr){
+  const t = tasks.filter(x=>x.date===dstr);
+  if(!t.length) return null;
+  return Math.round(t.filter(x=>x.done).length / t.length * 100);
+}
+
+function renderHeader(){
+  const d = new Date(selected+"T00:00:00");
+  document.getElementById("fullDate").textContent =
+    `${WD[d.getDay()]} · ${d.getDate()} ${MO[d.getMonth()]} ${d.getFullYear()}`;
+  const a = weekStart, b = addDays(weekStart,6);
+  document.getElementById("range").textContent =
+    `${a.getDate()} ${MO[a.getMonth()].slice(0,3)} — ${b.getDate()} ${MO[b.getMonth()].slice(0,3)}`;
+  const [q,au] = quoteFor(selected);
+  document.getElementById("qText").textContent = q;
+  document.getElementById("qAuthor").textContent = "— " + au;
+  renderQuoteArt(selected);
+}
+
+function renderArc(){
+  const arc = document.getElementById("arc");
+  arc.innerHTML = "";
+  for(let i=0;i<7;i++){
+    const d = addDays(weekStart,i), ds = iso(d);
+    const p = pctFor(ds);
+    const btn = document.createElement("button");
+    btn.className = "day" + (ds===selected?" sel":"") + (ds===todayISO?" today":"");
+    btn.innerHTML =
+      `<span class="dnum">${d.getDate()}</span>
+       <span class="bar"><i style="height:${p===null?0:p}%"></i><b></b></span>
+       <span class="dlabel">${WD[d.getDay()]}</span>`;
+    btn.onclick = ()=>{ selected = ds; view="day"; setTabs(); renderAll(); };
+    arc.appendChild(btn);
+  }
+}
+
+function renderStats(){
+  const t = pctFor(selected);
+  document.getElementById("sToday").textContent = t===null ? "—" : t+"%";
+  let wd=0, wt=0;
+  for(let i=0;i<7;i++){
+    const ds = iso(addDays(weekStart,i));
+    const list = tasks.filter(x=>x.date===ds);
+    wt += list.length; wd += list.filter(x=>x.done).length;
+  }
+  document.getElementById("sWeek").textContent = wt ? Math.round(wd/wt*100)+"%" : "—";
+
+  // streak: bugundan orqaga, kuni 100% bajarilgan kunlar
+  let streak = 0, cur = new Date();
+  for(;;){
+    const ds = iso(cur), list = tasks.filter(x=>x.date===ds);
+    if(list.length && list.every(x=>x.done)) { streak++; cur = addDays(cur,-1); }
+    else if(ds===todayISO) { cur = addDays(cur,-1); }   // bugun hali tugamagan
+    else break;
+    if(streak>365) break;
+  }
+  document.getElementById("sStreak").textContent = streak;
+}
+
+function taskEl(t){
+  const li = document.createElement("li");
+  li.dataset.pr = t.pr;
+  if(t.done) li.classList.add("done");
+  li.innerHTML = `
+    <button class="check" aria-label="Bajarildi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+    </button>
+    <div class="body">
+      <div class="txt"></div>
+      <div class="meta">
+        <span class="tag">${t.cat}</span>
+        ${t.time ? `<span class="tag time">${t.time}</span>` : ""}
+        ${t.pr==="1" ? `<span class="tag" style="color:var(--rose)">muhim</span>` : ""}
+      </div>
+    </div>
+    <button class="del" aria-label="O'chirish">×</button>`;
+  li.querySelector(".txt").textContent = t.txt;
+  li.querySelector(".check").onclick = ()=>{ t.done = !t.done; save(tasks); renderAll(); };
+  li.querySelector(".del").onclick = ()=>{ tasks = tasks.filter(x=>x.id!==t.id); save(tasks); renderAll(); };
+  return li;
+}
+
+function sortTasks(a,b){
+  if(a.done!==b.done) return a.done?1:-1;
+  if(!!a.time !== !!b.time) return a.time?-1:1;
+  if(a.time && b.time && a.time!==b.time) return a.time<b.time?-1:1;
+  return a.pr - b.pr;
+}
+
+function renderList(){
+  const box = document.getElementById("list");
+  box.innerHTML = "";
+  const days = view==="day" ? [selected] : Array.from({length:7},(_,i)=>iso(addDays(weekStart,i)));
+  let any = false;
+
+  days.forEach(ds=>{
+    const list = tasks.filter(x=>x.date===ds).sort(sortTasks);
+    if(view==="week" && !list.length) return;
+    any = any || list.length>0;
+    const g = document.createElement("div"); g.className="daygroup";
+    if(view==="week"){
+      const d = new Date(ds+"T00:00:00");
+      const p = pctFor(ds);
+      g.innerHTML = `<h2><span>${WD[d.getDay()]}, ${d.getDate()} ${MO[d.getMonth()]}</span><span>${p}%</span></h2>`;
+    }
+    const ul = document.createElement("ul");
+    list.forEach(t=>ul.appendChild(taskEl(t)));
+    g.appendChild(ul);
+    box.appendChild(g);
+  });
+
+  if(!any){
+    const e = document.createElement("div");
+    e.className="empty";
+    e.textContent = view==="day" ? "Bu kunga reja yo'q. Pastdan qo'sh." : "Bu haftaga reja yo'q.";
+    box.appendChild(e);
+  }
+}
+
+function renderAll(){ renderHeader(); renderArc(); renderStats(); renderList(); }
+
+/* ---------------- qo'shish ---------------- */
+function addTask(){
+  const el = document.getElementById("txt");
+  const v = el.value.trim();
+  if(!v) return;
+  tasks.push({
+    id: Date.now()+"-"+Math.random().toString(36).slice(2,7),
+    txt: v,
+    date: selected,
+    time: document.getElementById("time").value || "",
+    cat: document.getElementById("cat").value,
+    pr: document.getElementById("pr").value,
+    done: false,
+    notified: false
+  });
+  save(tasks);
+  el.value = "";
+  document.getElementById("time").value = "";
+  renderAll();
+}
+document.getElementById("add").onclick = addTask;
+document.getElementById("txt").addEventListener("keydown", e=>{ if(e.key==="Enter") addTask(); });
+
+/* ---------------- tab / hafta navigatsiya ---------------- */
+function setTabs(){
+  document.getElementById("tabDay").setAttribute("aria-selected", view==="day");
+  document.getElementById("tabWeek").setAttribute("aria-selected", view==="week");
+}
+document.getElementById("tabDay").onclick = ()=>{ view="day"; setTabs(); renderList(); };
+document.getElementById("tabWeek").onclick = ()=>{ view="week"; setTabs(); renderList(); };
+document.getElementById("prevW").onclick = ()=>{ weekStart = addDays(weekStart,-7); selected = iso(weekStart); renderAll(); };
+document.getElementById("nextW").onclick = ()=>{ weekStart = addDays(weekStart,7);  selected = iso(weekStart); renderAll(); };
+
+/* ---------------- eslatma: native (Capacitor) yoki web ---------------- */
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const LN = NATIVE ? window.Capacitor.Plugins.LocalNotifications : null;
+
+function idHash(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) | 0; }
+  return (Math.abs(h) % 2147483000) || 1;
+}
+
+// Android'ning o'zi belgilangan vaqtda chaqiradigan mahalliy bildirishnomalar.
+// Internet, server yoki ilova ochiq turishi shart emas.
+async function syncNativeNotifications(){
+  if(!NATIVE) return;
+  try{
+    const pending = await LN.getPending();
+    if(pending.notifications.length){
+      await LN.cancel({ notifications: pending.notifications.map(n=>({id:n.id})) });
+    }
+    const now = new Date();
+    const upcoming = tasks
+      .filter(t => !t.done && t.time && t.date)
+      .map(t => ({ t, at: new Date(`${t.date}T${t.time}:00`) }))
+      .filter(x => x.at > now);
+
+    if(upcoming.length){
+      await LN.schedule({
+        notifications: upcoming.map(({t,at}) => ({
+          id: idHash(t.id),
+          title: "Reja vaqti: " + t.time,
+          body: t.txt,
+          schedule: { at, allowWhileIdle: true },
+          channelId: "rejalar"
+        }))
+      });
+    }
+  }catch(e){ /* ruxsat yo'q yoki plagin mavjud emas — jim o'tamiz */ }
+}
+
+const notifBtn = document.getElementById("notifBtn");
+
+async function initNotifications(){
+  if(NATIVE){
+    try{
+      await LN.createChannel({ id:"rejalar", name:"Rejalar eslatmalari", importance:5, visibility:1, vibration:true });
+    }catch(e){}
+    const cur = await LN.checkPermissions();
+    if(cur.display === "granted"){ notifBtn.textContent = "eslatmalar yoqilgan"; syncNativeNotifications(); }
+    return;
+  }
+  if("Notification" in window && Notification.permission==="granted") notifBtn.textContent = "eslatmalar yoqilgan";
+}
+
+notifBtn.onclick = async ()=>{
+  if(NATIVE){
+    const p = await LN.requestPermissions();
+    if(p.display === "granted"){ notifBtn.textContent = "eslatmalar yoqilgan"; syncNativeNotifications(); }
+    else { showWarn("Ruxsat berilmadi. Telefon sozlamalari → Ilovalar → Kundalik → Bildirishnomalar orqali yoqish mumkin."); }
+    return;
+  }
+  if(!window.isSecureContext){
+    showWarn("Eslatma faqat HTTPS manzilda ishlaydi. Fayl telefonda file:// orqali ochilganda brauzer ruxsat bermaydi — saytni GitHub Pages/Netlify'ga joylashtirish kerak.");
+    return;
+  }
+  if(!("Notification" in window)){ showWarn("Bu brauzer eslatmani qo'llab-quvvatlamaydi."); return; }
+  const p = await Notification.requestPermission();
+  if(p==="granted"){ notifBtn.textContent = "eslatmalar yoqilgan"; }
+  else { showWarn("Ruxsat berilmadi. Brauzer sozlamalaridan bu sayt uchun bildirishnomani yoqish kerak. Eslatma faqat brauzer/ilova ochiq yoki fonda turganda ishlaydi — to'liq yopiq bo'lsa kelmaydi."); }
+};
+initNotifications();
+
+let swReg = null;
+
+// Faqat brauzer/PWA rejimi uchun (native ilovada LocalNotifications ishlatiladi)
+function notify(title, body, tag){
+  const opts = {
+    body, tag,
+    icon: "icon-192.png",
+    badge: "icon-192.png",
+    vibrate: [180, 80, 180],
+    requireInteraction: true
+  };
+  if(swReg && swReg.showNotification) swReg.showNotification(title, opts);
+  else new Notification(title, opts);
+}
+
+if(!NATIVE){
+  setInterval(()=>{
+    if(!("Notification" in window) || Notification.permission!=="granted") return;
+    const now = new Date(), nowISO = iso(now);
+    const hm = String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+    let changed = false;
+    tasks.forEach(t=>{
+      if(t.done || t.notified || !t.time || t.date!==nowISO) return;
+      if(t.time <= hm){
+        notify("Reja vaqti: "+t.time, t.txt, t.id);
+        t.notified = true; changed = true;
+      }
+    });
+    if(changed) save(tasks);
+  }, 20000);
+}
+
+/* ---------------- service worker (offline + bildirishnoma, faqat web/PWA) ---------------- */
+if(!NATIVE && "serviceWorker" in navigator && window.isSecureContext){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("sw.js")
+      .then(reg => { swReg = reg; })
+      .catch(()=>{ /* offline rejim yoqilmadi — ilova baribir ishlaydi */ });
+  });
+}
+
+/* ---------------- start ---------------- */
+setTabs();
+renderAll();
+if(NATIVE) syncNativeNotifications();
+</script>
+</body>
+</html>

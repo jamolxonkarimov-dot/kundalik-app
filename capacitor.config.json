@@ -1,0 +1,15 @@
+{
+  "appId": "uz.megaprint.kundalik",
+  "appName": "Kundalik",
+  "webDir": "www",
+  "backgroundColor": "#EAEDE8",
+  "android": {
+    "backgroundColor": "#EAEDE8"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon",
+      "iconColor": "#2F4B7C"
+    }
+  }
+}
